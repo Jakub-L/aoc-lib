@@ -20,9 +20,9 @@ export class Queue<T> {
 
   /**
    * Removes an element from the front of the queue.
-   * @returns {T} The removed element.
+   * @returns {T | undefined} The removed element or undefined if the queue is empty.
    */
-  dequeue(): T {
+  dequeue(): T | undefined {
     return this._queue.shift();
   }
 
