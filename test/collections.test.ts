@@ -532,6 +532,58 @@ describe("Counter", () => {
       ]);
     });
   });
+  describe("leastCommon", () => {
+    it("returns an empty array for empty counter", () => {
+      const counter = new Counter();
+      expect(counter.leastCommon()).toEqual([]);
+    });
+    it("returns array of [element, count] pairs", () => {
+      const counter = new Counter(["a", "a", "b"]);
+      expect(counter.leastCommon()).toEqual([
+        ["b", 1],
+        ["a", 2]
+      ]);
+    });
+    it("returns the top n elements", () => {
+      const counter = new Counter(["a", "b", "c", "c"]);
+      expect(counter.leastCommon(2)).toEqual([
+        ["a", 1],
+        ["b", 1]
+      ]);
+    });
+    it("returns all elements if n is greater than size", () => {
+      const counter = new Counter(["a", "a", "b", "b", "c"]);
+      expect(counter.leastCommon(5)).toEqual([
+        ["c", 1],
+        ["a", 2],
+        ["b", 2],
+      ]);
+    });
+    it("returns empty array if n is zero", () => {
+      const counter = new Counter(["a", "a", "b", "b", "c"]);
+      expect(counter.leastCommon(0)).toEqual([]);
+    });
+    it("returns empty array if n is negative", () => {
+      const counter = new Counter(["a", "a", "b", "b", "c"]);
+      expect(counter.leastCommon(-1)).toEqual([]);
+    });
+    it("returns all elements if n is not provided", () => {
+      const counter = new Counter(["a", "a", "b", "b", "c"]);
+      expect(counter.leastCommon()).toEqual([
+        ["c", 1],
+        ["a", 2],
+        ["b", 2],
+      ]);
+    });
+    it("returns elements in order of insertion if counts are equal", () => {
+      const counter = new Counter(["a", "a", "b", "b", "c"]);
+      expect(counter.leastCommon()).toEqual([
+        ["c", 1],
+        ["a", 2],
+        ["b", 2],
+      ]);
+    });
+  });
   describe("subtract", () => {
     it("accepts array as argument", () => {
       const counter = new Counter([1, 1, 3]);

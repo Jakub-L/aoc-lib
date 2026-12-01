@@ -82,10 +82,23 @@ export class Counter {
    * @returns {Array<[any, number]>} The N most common elements and their counts in the form
    *      Array<[element, count]>
    */
-  mostCommon(n?: number): Array<[any, number]> {
+  mostCommon(n: number = Number.MAX_SAFE_INTEGER): Array<[any, number]> {
     if (n < 0) return [];
     return Array.from(this.entries())
       .sort((a, b) => b[1] - a[1])
+      .slice(0, n);
+  }
+
+  /**
+   * Returns the N least common elements and their counts
+   * @param {number} [n] - Number of elements to return. If not specified, returns all elements.
+   * @returns {Array<[any, number]>} The N least common elements and their counts in the form
+   *      Array<[element, count]>
+   */
+  leastCommon(n: number = Number.MAX_SAFE_INTEGER): Array<[any, number]> {
+    if (n < 0) return [];
+    return Array.from(this.entries())
+      .sort((a, b) => a[1] - b[1])
       .slice(0, n);
   }
 
@@ -104,7 +117,8 @@ export class Counter {
         this.set(element, this.get(element) - count);
       }
     } else {
-      for (const [element, count] of Object.entries(other)) this.set(element, this.get(element) - count);
+      for (const [element, count] of Object.entries(other))
+        this.set(element, this.get(element) - count);
     }
   }
 
@@ -123,7 +137,8 @@ export class Counter {
         this.set(element, this.get(element) + count);
       }
     } else {
-      for (const [element, count] of Object.entries(other)) this.set(element, this.get(element) + count);
+      for (const [element, count] of Object.entries(other))
+        this.set(element, this.get(element) + count);
     }
   }
 
