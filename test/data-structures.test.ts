@@ -90,6 +90,10 @@ describe("DoublyLinkedList", () => {
     });
   });
   describe("addAt", () => {
+    it("throws an error for a fractional index", () => {
+      list.add("a").add("b");
+      expect(() => list.addAt(0.5, "c")).toThrow("Index out of bounds");
+    });
     it("throws an error if given index lower than zero", () => {
       expect(() => list.addAt(-1, "a")).toThrow();
     });
@@ -339,6 +343,10 @@ describe("DoublyLinkedList", () => {
     });
   });
   describe("removeAt", () => {
+    it("throws an error for a fractional index", () => {
+      list.add("a").add("b");
+      expect(() => list.removeAt(0.5)).toThrow("Index out of bounds");
+    });
     it("throws an error if given index lower than zero", () => {
       expect(() => list.removeAt(-1)).toThrow();
     });
@@ -355,6 +363,7 @@ describe("DoublyLinkedList", () => {
       expect(list.toString()).toBe("[ a ]");
       list.removeAt(0);
       expect(list.toString()).toBe("[ ]");
+      expect([...list.reverse()]).toEqual([]);
     });
     it("removes the first element in a list", () => {
       list.add("a");

@@ -31,7 +31,7 @@ class DoublyLinkedNode<T> {
    * @returns A string representation of the node's value.
    */
   toString() {
-    return this.value.toString();
+    return String(this.value);
   }
 }
 
@@ -59,17 +59,18 @@ export class DoublyLinkedList<T> {
    * @param {number} index The index to insert at
    * @param {T} value The value to add
    * @returns {DoublyLinkedList<T>} The list after insertion
-   * @throws {Error} If index is less than 0 or greater than list size
+   * @throws {Error} If index is not an integer between 0 and the list size
    */
   addAt(index: number, value: T): DoublyLinkedList<T> {
-    if (index < 0 || index > this.size) throw new Error("Index out of bounds");
+    if (!Number.isInteger(index) || index < 0 || index > this.size) throw new Error("Index out of bounds");
     if (index === 0) return this._addFirst(value);
     if (index === this.size) return this._addLast(value);
     else {
-      let oldNode = this._head;
-      for (let i = 0; i < index; i++) oldNode = oldNode.next;
-      const newNode = new DoublyLinkedNode(value, oldNode.prev, oldNode);
-      oldNode.prev.next = oldNode.prev = newNode;
+      let oldNode = this._head!;
+      for (let i = 0; i < index; i++) oldNode = oldNode.next!;
+      const prev = oldNode.prev!;
+      const newNode = new DoublyLinkedNode(value, prev, oldNode);
+      prev.next = oldNode.prev = newNode;
       this._size++;
       return this;
     }
@@ -108,24 +109,18 @@ export class DoublyLinkedList<T> {
    * Removes a node at a particular index from the list
    * @param {number} index The index of the node to remove
    * @returns {T} The value of the removed node
+   * @throws {Error} If index is not an integer in the list's bounds
    */
   removeAt(index: number): T {
-    if (index < 0 || index >= this.size) throw new Error("Index out of bounds");
-    let node;
-    if (index === 0) {
-      node = this._head;
-      this._head = this._head.next;
-      if (this._head) this._head.prev = null;
-    } else if (index === this.size - 1) {
-      node = this._tail;
-      this._tail = this._tail.prev;
-      if (this._tail) this._tail.next = null;
-    } else {
-      node = this._head;
-      for (let i = 0; i < index; i++) node = node.next;
-      node.prev.next = node.next;
-      node.next.prev = node.prev;
-    }
+    if (!Number.isInteger(index) || index < 0 || index >= this.size) throw new Error("Index out of bounds");
+    let node = this._head!;
+    if (index === this.size - 1) node = this._tail!;
+    else for (let i = 0; i < index; i++) node = node.next!;
+
+    if (node.prev) node.prev.next = node.next;
+    else this._head = node.next;
+    if (node.next) node.next.prev = node.prev;
+    else this._tail = node.prev;
     this._size--;
     return node.value;
   }
@@ -240,8 +235,8 @@ export class DoublyLinkedList<T> {
   private _addLast(value: T): DoublyLinkedList<T> {
     if (this.isEmpty) this._head = this._tail = new DoublyLinkedNode(value, null, null);
     else {
-      this._tail.next = new DoublyLinkedNode(value, this._tail, null);
-      this._tail = this._tail.next;
+      this._tail!.next = new DoublyLinkedNode(value, this._tail, null);
+      this._tail = this._tail!.next;
     }
     this._size++;
     return this;
@@ -255,8 +250,8 @@ export class DoublyLinkedList<T> {
   private _addFirst(value: T): DoublyLinkedList<T> {
     if (this.isEmpty) this._head = this._tail = new DoublyLinkedNode(value, null, null);
     else {
-      this._head.prev = new DoublyLinkedNode(value, null, this._head);
-      this._head = this._head.prev;
+      this._head!.prev = new DoublyLinkedNode(value, null, this._head);
+      this._head = this._head!.prev;
     }
     this._size++;
     return this;
@@ -285,7 +280,7 @@ export class DoublyLinkedList<T> {
    */
   get headValue(): T {
     if (this.isEmpty) throw new Error("List is empty");
-    return this._head.value;
+    return this._head!.value;
   }
 
   /**
@@ -295,6 +290,6 @@ export class DoublyLinkedList<T> {
    */
   get tailValue(): T {
     if (this.isEmpty) throw new Error("List is empty");
-    return this._tail.value;
+    return this._tail!.value;
   }
 }
