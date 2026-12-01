@@ -41,7 +41,7 @@ export class MinHeap<T = number> {
    */
   pop(): T | null {
     if (this.isEmpty) return null;
-    return this._removeAt(0).val;
+    return this._removeAt(0)!.val;
   }
 
   /**
@@ -50,7 +50,7 @@ export class MinHeap<T = number> {
    */
   peek(): T | null {
     if (this.isEmpty) return null;
-    return this._heap.get(0).val;
+    return this._heap.get(0)!.val;
   }
 
   /**
@@ -89,6 +89,8 @@ export class MinHeap<T = number> {
   private _removeAt(index: number): Node<T> | null {
     const lastIndex = this.size - 1;
     const removedNode = this._heap.get(index);
+    if (!removedNode) return null;
+
     this._swap(index, lastIndex);
     this._heap.delete(lastIndex);
 
@@ -137,6 +139,7 @@ export class MinHeap<T = number> {
    */
   private _swap(i: number, j: number) {
     const [a, b] = [this._heap.get(i), this._heap.get(j)];
+    if (!a || !b) throw new RangeError("Both indexes must be in heap bounds");
     this._heap.set(i, b);
     this._heap.set(j, a);
   }
@@ -149,7 +152,10 @@ export class MinHeap<T = number> {
    * @throws {RangeError} If either index is out of bounds
    */
   private _less(i: number, j: number): boolean {
-    return this._heap.get(i).priority < this._heap.get(j).priority;
+    const nodeI = this._heap.get(i);
+    const nodeJ = this._heap.get(j);
+    if (!nodeI || !nodeJ) throw new RangeError("Both indexes must be in heap bounds");
+    return nodeI.priority < nodeJ.priority;
   }
 
   /** The number of elements in the heap */

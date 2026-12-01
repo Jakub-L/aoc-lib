@@ -742,6 +742,50 @@ describe("MinHeap", () => {
       expect(heap.includes(3)).toBe(true);
     });
   });
+  describe("_removeAt", () => {
+    // Private method tests for error behaviour. Public methods
+    // will always pass valid arguments.
+    it("returns null for a negative index without changing the heap", () => {
+      const heap = new MinHeap([5]);
+      expect(heap["_removeAt"](-1)).toBeNull();
+      expect(heap.size).toBe(1);
+      expect(heap.peek()).toBe(5);
+    });
+    it("returns null for an index equal to the heap size without changing the heap", () => {
+      const heap = new MinHeap([5]);
+      expect(heap["_removeAt"](1)).toBeNull();
+      expect(heap.size).toBe(1);
+      expect(heap.peek()).toBe(5);
+    });
+  });
+  describe("_swap", () => {
+    // Private method tests for error behaviour. Public methods
+    // will always pass valid arguments.
+    it("throws a RangeError when the first index is out of bounds", () => {
+      const heap = new MinHeap([5]);
+      expect(() => heap["_swap"](-1, 0)).toThrow(RangeError);
+      expect(heap.size).toBe(1);
+      expect(heap.peek()).toBe(5);
+    });
+    it("throws a RangeError when the second index is out of bounds", () => {
+      const heap = new MinHeap([5]);
+      expect(() => heap["_swap"](0, 1)).toThrow(RangeError);
+      expect(heap.size).toBe(1);
+      expect(heap.peek()).toBe(5);
+    });
+  });
+  describe("_less", () => {
+    // Private method tests for error behaviour. Public methods
+    // will always pass valid arguments.
+    it("throws a RangeError when the first index is out of bounds", () => {
+      const heap = new MinHeap([5]);
+      expect(() => heap["_less"](-1, 0)).toThrow(RangeError);
+    });
+    it("throws a RangeError when the second index is out of bounds", () => {
+      const heap = new MinHeap([5]);
+      expect(() => heap["_less"](0, 1)).toThrow(RangeError);
+    });
+  });
   describe("size", () => {
     it("returns 0 for an empty heap", () => {
       const heap = new MinHeap();
