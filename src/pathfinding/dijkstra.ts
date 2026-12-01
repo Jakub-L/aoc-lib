@@ -27,7 +27,7 @@ export const gridDijkstra = (grid: number[][], options: GridDijkstraOptions = {}
   const queue: MinHeap<Node> = new MinHeap([{ x: x0, y: y0, dist: 0 }], e => e.dist);
 
   while (!queue.isEmpty) {
-    const { x, y, dist } = queue.pop();
+    const { x, y, dist } = queue.pop()!;
     // If we made it to the end, return distance to it
     if (x === xt && y === yt) return dist;
     // Otherwise, check every neighbour
