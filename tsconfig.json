@@ -2,8 +2,8 @@
   "compilerOptions": {
     "target": "es2017",
     "module": "CommonJS",
-    "outDir": "./lib",
-    "declaration": true
+    "types": ["node", "jest"],
+    "noEmit": true
   },
-  "exclude": ["node_modules", "lib", "test"]
+  "include": ["src/**/*.ts", "test/**/*.ts"]
 }

@@ -36,8 +36,9 @@
     }
   },
   "scripts": {
-    "build": "rm -rf ./lib && ./node_modules/.bin/tsc",
-    "test": "jest --verbose --coverage"
+    "build": "rm -rf ./lib && ./node_modules/.bin/tsc -p tsconfig.build.json",
+    "test": "jest --verbose --coverage",
+    "check": "tsc --noEmit --strict"
   },
   "repository": {
     "type": "git",
