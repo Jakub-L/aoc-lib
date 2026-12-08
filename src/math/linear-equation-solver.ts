@@ -50,8 +50,20 @@ export class LinearEquationSolver {
    *        constant term for the corresponding equation
    * @param variables - The names of the variables corresponding to each column in the
    *        coefficient matrix
+   * @throws Error if variable names are duplicated, the number of coefficient rows does not
+   *         match the number of constants, or any row does not have one column per variable
    */
   constructor(coefficients: number[][], constants: number[], variables: string[]) {
+    if (new Set(variables).size !== variables.length) {
+      throw Error("Variable names must be unique.");
+    }
+    if (coefficients.length !== constants.length) {
+      throw Error("The number of coefficient rows must match the number of constants.");
+    }
+    if (coefficients.some(row => row?.length !== variables.length)) {
+      throw Error("Each coefficient row must have one column per variable.");
+    }
+
     this._coefficients = coefficients.map(row => row.map(value => value));
     this._constants = [...constants];
     this._variables = [...variables];
