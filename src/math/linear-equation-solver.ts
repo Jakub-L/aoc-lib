@@ -9,7 +9,8 @@ enum LinearEquationSolutionType {
  * Represents a system of linear equations.
  *
  * The approach uses Gauss-Jordan elimination over integers to transform the system into
- * reduced row echelon form. We can then use that form to find the solutions for any variable.
+ * reduced row echelon form. The final normalization can produce fractions. If the system
+ * has a unique solution, we can then use that form to find the value of any variable.
  */
 export class LinearEquationSolver {
   /**
@@ -27,6 +28,7 @@ export class LinearEquationSolver {
   /** The names of variables representing each column in the coefficient matrix. */
   private _variables: string[];
 
+  /** The solution type, or null before solving. */
   private _type: LinearEquationSolutionType | null = null;
 
   /**
@@ -50,16 +52,33 @@ export class LinearEquationSolver {
    *        coefficient matrix
    */
   constructor(coefficients: number[][], constants: number[], variables: string[]) {
-    this._coefficients = coefficients;
-    this._constants = constants;
-    this._variables = variables;
+    this._coefficients = coefficients.map(row => row.map(value => value));
+    this._constants = [...constants];
+    this._variables = [...variables];
+  }
+
+  /** The solution type, or null before solving. */
+  public get type(): LinearEquationSolutionType | null {
+    return this._type;
   }
 
   /**
-   * Returns the value of the specified variable if it exists in the system.
+   * Returns a copy of the system.
+   */
+  public get system(): { coefficients: number[][]; constants: number[]; variables: string[] } {
+    return {
+      coefficients: this._coefficients.map(row => [...row]),
+      constants: [...this._constants],
+      variables: [...this._variables]
+    };
+  }
+
+  /**
+   * Returns the value of the specified variable if it exists in a uniquely solvable system.
    *
    * @param name - The name of the variable to find
    * @returns The value of the variable, or undefined if not found
+   * @throws Error if the system has not been solved or has no unique solution
    */
   public getVariableValue(name: string): number | undefined {
     this._checkIfSolutionsExist();
@@ -73,36 +92,47 @@ export class LinearEquationSolver {
   }
 
   /**
-   * Transforms the system to reduced row echelon form using Gauss-Jordan elimination.
+   * Transforms the coefficient matrix to reduced row echelon form using Gauss-Jordan elimination.
    *
    * The algorithm proceeds in two phases:
    * 1. Forward elimination: For each pivot position, find a non-zero element (swapping
-   *    columns if needed to find one), move it to the pivot position, then eliminate all
+   *    columns if needed), move it to the pivot position, then eliminate all
    *    elements below it.
    * 2. Back substitution: Eliminate elements above each pivot, working from bottom to top.
+   *    Divide each pivot row and its constant by the pivot value after eliminating above it.
    *
-   * Column swapping is used instead of just row swapping because we need to handle
-   * underdetermined systems where some columns may be linearly dependent. When columns are
-   * swapped, the corresponding constants are also swapped to maintain the association between
-   * columns and variables.
+   * Column swapping keeps pivots on the diagonal when some columns are linearly dependent.
+   * When columns are swapped, the corresponding variables are also swapped to maintain the
+   * association between columns and variables.
    *
-   * Zero rows are removed after forward elimination to simplify back substitution.
+   * Zero rows are removed after forward elimination to simplify back substitution. Rows with
+   * zero coefficients and a non-zero constant are kept as contradictions. The solution type
+   * is determined by consistency and rank.
    */
   public solve(): void {
     this._forwardElimination();
-    this._removeZeroRows();
-    this._backSubstitution();
+    const rank = this._removeZeroRows();
+    this._backSubstitution(rank);
+
+    // Only contradictory rows remain below the pivots.
+    if (this._coefficients.length > rank) {
+      this._type = LinearEquationSolutionType.NO_SOLUTIONS;
+    } else if (rank < this._variables.length) {
+      this._type = LinearEquationSolutionType.INFINITE;
+    } else {
+      this._type = LinearEquationSolutionType.UNIQUE;
+    }
   }
 
   /**
-   * Performs forward elimination to create an upper triangular matrix.
+   * Performs forward elimination to create a matrix in row echelon form.
    *
    * For each pivot position, searches rightward for a column with a non-zero element in the
    * pivot row or below. If found, swaps columns to bring it to the pivot position, then
    * eliminates all elements below the pivot.
    */
   private _forwardElimination(): void {
-    const numCols = this._coefficients[0].length;
+    const numCols = this._coefficients[0]?.length ?? 0;
     const numRows = this._coefficients.length;
 
     for (let pivotIdx = 0; pivotIdx < numCols; pivotIdx++) {
@@ -124,7 +154,7 @@ export class LinearEquationSolver {
    * @param pivotIdx - The current pivot position (row and target column)
    * @param numCols - Total number of columns
    * @param numRows - Total number of rows
-   * @returns The row index of the pivot, or -1 if no pivot found
+   * @returns The row index where the pivot was found, or -1 if no pivot was found
    */
   private _findAndPositionPivot(pivotIdx: number, numCols: number, numRows: number): number {
     for (let searchCol = pivotIdx; searchCol < numCols; searchCol++) {
@@ -142,33 +172,49 @@ export class LinearEquationSolver {
   /**
    * Removes rows that are entirely zero from the system.
    *
-   * After forward elimination, zero rows represent redundant equations and can be safely
-   * removed. This reduces the system size and reveals the true rank, which determines how many
-   * free parameters exist.
+   * After forward elimination, rows with zero coefficients and a zero constant represent
+   * redundant equations and can be safely removed. Rows with a non-zero constant are kept
+   * as contradictions. The number of rows with non-zero coefficients gives the rank, which
+   * determines how many free parameters exist in a consistent system.
+   *
+   * @returns The rank of the coefficient matrix
    */
-  private _removeZeroRows(): void {
+  private _removeZeroRows(): number {
     const validIndices: number[] = [];
+    let rank = 0;
     for (let row = 0; row < this._coefficients.length; row++) {
       if (this._coefficients[row].some(val => val !== 0)) {
+        validIndices.push(row);
+        rank++;
+      } else if (this._constants[row] !== 0) {
         validIndices.push(row);
       }
     }
     this._coefficients = validIndices.map(i => this._coefficients[i]);
     this._constants = validIndices.map(i => this._constants[i]);
+    return rank;
   }
 
   /**
    * Performs back substitution to achieve reduced row echelon form.
    *
-   * Working from the bottom row upward, eliminates all elements above each pivot. Combined
-   * with forward elimination, this produces a matrix where each pivot column has exactly one
-   * non-zero element.
+   * Working from the last pivot row upward, eliminates all elements above each pivot, then
+   * divides the pivot row and its constant by the pivot value. Combined with forward
+   * elimination, this produces a matrix where each pivot column has a 1 at the pivot and
+   * zeros elsewhere.
+   *
+   * @param rank - The number of pivot rows
    */
-  private _backSubstitution(): void {
-    for (let pivotRow = this._coefficients.length - 1; pivotRow >= 0; pivotRow--) {
+  private _backSubstitution(rank: number): void {
+    for (let pivotRow = rank - 1; pivotRow >= 0; pivotRow--) {
       for (let targetRow = 0; targetRow < pivotRow; targetRow++) {
         this._eliminateElement(pivotRow, targetRow);
       }
+
+      const row = this._coefficients[pivotRow];
+      const pivotValue = row[pivotRow];
+      this._coefficients[pivotRow] = row.map(value => (value === 0 ? 0 : value / pivotValue));
+      this._constants[pivotRow] /= pivotValue;
     }
   }
 
@@ -188,9 +234,9 @@ export class LinearEquationSolver {
   }
 
   /**
-   * Swaps two columns in both the coefficient matrix and locations array.
+   * Swaps two columns in both the coefficient matrix and variables array.
    *
-   * Column swapping reorders which button corresponds to which column. The locations array
+   * Column swapping reorders which variable corresponds to which column. The variables array
    * must be swapped in parallel to maintain the correct variable-to-column mapping.
    *
    * @param i - First column index
@@ -208,8 +254,8 @@ export class LinearEquationSolver {
    * Eliminates the element at the pivot column in the target row.
    *
    * Uses integer-preserving row operations: instead of dividing to get a multiplier, we scale
-   * both rows and divide by their GCD. This ensures all values remain integers, which is
-   * essential for finding exact Diophantine solutions.
+   * both rows and divide by the GCD of the multipliers. This keeps intermediate values integral
+   * for integer inputs within the safe integer range.
    *
    * The operation is: targetRow = (scale1 * pivotRow + scale2 * targetRow) / gcd
    * where scale1 and scale2 are chosen to zero out the target element.
@@ -238,8 +284,8 @@ export class LinearEquationSolver {
   }
 
   /**
-   * Checks if the system has been solved and if solutions exist.
-   * @throws Error if the system has not been solved yet, infinitely many solutions, or is
+   * Checks if the system has been solved and if a unique solution exists.
+   * @throws Error if the system has not been solved yet, has infinitely many solutions, or
    *         has no solutions
    */
   private _checkIfSolutionsExist(): void {
