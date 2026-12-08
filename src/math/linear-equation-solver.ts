@@ -1,6 +1,6 @@
 import { gcd } from "./operations";
 
-enum LinearEquationSolutionType {
+export enum LinearEquationSolutionType {
   UNIQUE = "unique",
   INFINITE = "infinite",
   NO_SOLUTIONS = "no solutions"
