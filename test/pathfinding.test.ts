@@ -1,6 +1,24 @@
-import { getNeighbours, gridDijkstra } from "../src/pathfinding/dijkstra";
+import { dijkstra, getNeighbours, gridDijkstra } from "../src/pathfinding/dijkstra";
 
 describe("dijkstra", () => {
+  describe("dijkstra", () => {
+    const graph = [
+      { from: "A", to: "B", distance: 5 },
+      { from: "A", to: "C", distance: 1 },
+      { from: "C", to: "B", distance: 1 }
+    ];
+
+    it("calculates the shortest distance", () => {
+      expect(dijkstra(graph, "A", "B")).toBe(2);
+    });
+    it("returns -1 if the target is unreachable", () => {
+      expect(dijkstra(graph, "A", "D")).toBe(-1);
+    });
+    it("returns -1 if the start is not in graph", () => {
+      expect(dijkstra(graph, "D", "B")).toBe(-1);
+    });
+  });
+
   describe("getNeighbours", () => {
     it("returns 4 neighbours if allowDiagonals is false", () => {
       expect(getNeighbours(false)).toHaveLength(4);
