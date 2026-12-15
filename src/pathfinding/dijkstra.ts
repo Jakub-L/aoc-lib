@@ -6,7 +6,7 @@ type GridDijkstraOptions = {
   allowDiagonals?: boolean;
 };
 
-type Graph = { from: string; to: string; distance: number }[];
+export type Graph = { from: string; to: string; distance: number }[];
 type PathfindingNode = { id: string; dist: number };
 
 /**
