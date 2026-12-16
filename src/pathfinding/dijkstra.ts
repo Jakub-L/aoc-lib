@@ -1,7 +1,6 @@
-import { MinHeap } from "../data-structures";
+import { aStar } from "./a-star";
 
 export type DijkstraGraph<T> = { from: T; to: T; distance: number }[];
-type DijkstraNode = { id: string; dist: number };
 
 type DijkstraOptions<T> = {
   graph: DijkstraGraph<T>;
@@ -30,29 +29,7 @@ type GridDijkstraOptions = {
  * @returns {number} The distance between the start and end nodes, or -1 if no path could be found
  */
 export const dijkstra = <T>(options: DijkstraOptions<T>): number => {
-  const { graph, start, end, getId = (node: T) => JSON.stringify(node) } = options;
-  const lookup: Map<string, Map<string, number>> = new Map();
-  for (const { from, to, distance } of graph) {
-    if (!lookup.has(getId(from))) lookup.set(getId(from), new Map());
-    lookup.get(getId(from))!.set(getId(to), distance);
-  }
-
-  const endId = getId(end);
-  const visitedIds = new Set<string>();
-  const queue = new MinHeap<DijkstraNode>([{ id: getId(start), dist: 0 }], n => n.dist);
-
-  while (!queue.isEmpty) {
-    const { id, dist } = queue.pop()!;
-    if (id === endId) return dist;
-    if (visitedIds.has(id)) continue;
-    visitedIds.add(id);
-
-    for (const [neighbourId, distance] of lookup.get(id)?.entries() ?? []) {
-      queue.add({ id: neighbourId, dist: dist + distance });
-    }
-  }
-
-  return -1;
+  return aStar({ ...options, heuristic: () => 0 });
 };
 
 /**
@@ -88,7 +65,7 @@ export const gridDijkstra = (grid: number[][], options: GridDijkstraOptions = {}
     }
   }
 
-  return dijkstra({ graph, start, end });
+  return aStar({ graph, start, end, heuristic: () => 0 });
 };
 
 /**
