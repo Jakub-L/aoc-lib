@@ -2,20 +2,39 @@ import { dijkstra, getNeighbours, gridDijkstra } from "../src/pathfinding/dijkst
 
 describe("dijkstra", () => {
   describe("dijkstra", () => {
-    const graph = [
+    const stringGraph = [
       { from: "A", to: "B", distance: 5 },
       { from: "A", to: "C", distance: 1 },
       { from: "C", to: "B", distance: 1 }
     ];
+    const pointGraph = [
+      { from: [0, 0], to: [1, 0], distance: 1 },
+      { from: [0, 0], to: [0, 1], distance: 1 },
+      { from: [1, 0], to: [1, 1], distance: 1 },
+      { from: [0, 1], to: [1, 1], distance: 1 }
+    ];
 
     it("calculates the shortest distance", () => {
-      expect(dijkstra(graph, "A", "B")).toBe(2);
+      expect(dijkstra({ graph: stringGraph, start: "A", end: "B" })).toBe(2);
     });
     it("returns -1 if the target is unreachable", () => {
-      expect(dijkstra(graph, "A", "D")).toBe(-1);
+      expect(dijkstra({ graph: stringGraph, start: "A", end: "D" })).toBe(-1);
     });
     it("returns -1 if the start is not in graph", () => {
-      expect(dijkstra(graph, "D", "B")).toBe(-1);
+      expect(dijkstra({ graph: stringGraph, start: "D", end: "B" })).toBe(-1);
+    });
+    it("allows non-string types for nodes", () => {
+      expect(dijkstra({ graph: pointGraph, start: [0, 0], end: [1, 1] })).toBe(2);
+    });
+    it("allows custom getId function", () => {
+      expect(
+        dijkstra({
+          graph: pointGraph,
+          start: [0, 0],
+          end: [1, 1],
+          getId: node => node.toString()
+        })
+      ).toBe(2);
     });
   });
 

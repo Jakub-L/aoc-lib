@@ -1,43 +1,54 @@
 import { MinHeap } from "../data-structures";
 
+export type DijkstraGraph<T> = { from: T; to: T; distance: number }[];
+type DijkstraNode = { id: string; dist: number };
+
+type DijkstraOptions<T> = {
+  graph: DijkstraGraph<T>;
+  start: T;
+  end: T;
+  getId?: (node: T) => string;
+};
+
 type GridDijkstraOptions = {
   start?: number[];
   end?: number[];
   allowDiagonals?: boolean;
 };
 
-export type Graph = { from: string; to: string; distance: number }[];
-type PathfindingNode = { id: string; dist: number };
-
 /**
  * Searches through a graph using Dijkstra's algorithm to find the shortest path between the
  * start and end nodes.
- * @param {Graph} graph - A graph of nodes and edges, represented as an array of graph edges.
- *        Each edge has a `from` ID and a `to` ID with a `distance` between the two nodes.
+ * @param {DijkstraOptions<T>} options - Options for the search
+ * @param {DijkstraGraph<T>} options.graph - A graph of nodes and edges, represented as an array of graph edges.
+ *        Each edge has a `from` node and a `to` node with a `distance` between the two nodes.
  *        The graph is directed, i.e. a connection from A to B does not imply a connection
  *        from B to A.
- * @param {string} start - The starting node.
- * @param {string} end - The ending node.
+ * @param {T} options.start - The starting node.
+ * @param {T} options.end - The ending node.
+ * @param {(node: T) => string} [options.getId] - A function to get the ID of a node. Defaults to JSON.stringify.
  * @returns {number} The distance between the start and end nodes, or -1 if no path could be found
  */
-export const dijkstra = (graph: Graph, start: string, end: string): number => {
+export const dijkstra = <T>(options: DijkstraOptions<T>): number => {
+  const { graph, start, end, getId = (node: T) => JSON.stringify(node) } = options;
   const lookup: Map<string, Map<string, number>> = new Map();
   for (const { from, to, distance } of graph) {
-    if (!lookup.has(from)) lookup.set(from, new Map());
-    lookup.get(from)!.set(to, distance);
+    if (!lookup.has(getId(from))) lookup.set(getId(from), new Map());
+    lookup.get(getId(from))!.set(getId(to), distance);
   }
 
-  const visited = new Set<string>();
-  const queue = new MinHeap<PathfindingNode>([{ id: start, dist: 0 }], n => n.dist);
+  const endId = getId(end);
+  const visitedIds = new Set<string>();
+  const queue = new MinHeap<DijkstraNode>([{ id: getId(start), dist: 0 }], n => n.dist);
 
   while (!queue.isEmpty) {
     const { id, dist } = queue.pop()!;
-    if (id === end) return dist;
-    if (visited.has(id)) continue;
-    visited.add(id);
+    if (id === endId) return dist;
+    if (visitedIds.has(id)) continue;
+    visitedIds.add(id);
 
-    for (const [neighbour, distance] of lookup.get(id)?.entries() ?? []) {
-      queue.add({ id: neighbour, dist: dist + distance });
+    for (const [neighbourId, distance] of lookup.get(id)?.entries() ?? []) {
+      queue.add({ id: neighbourId, dist: dist + distance });
     }
   }
 
@@ -61,7 +72,7 @@ export const gridDijkstra = (grid: number[][], options: GridDijkstraOptions = {}
     allowDiagonals = false
   } = options;
   const neighbours = getNeighbours(allowDiagonals);
-  const graph: Graph = [];
+  const graph: DijkstraGraph<number[]> = [];
 
   for (let y = 0; y < grid.length; y++) {
     for (let x = 0; x < grid[y].length; x++) {
@@ -69,15 +80,15 @@ export const gridDijkstra = (grid: number[][], options: GridDijkstraOptions = {}
         const [xx, yy] = [x + dx, y + dy];
         if (xx < 0 || xx >= grid[0].length || yy < 0 || yy >= grid.length) continue;
         graph.push({
-          from: JSON.stringify([y, x]),
-          to: JSON.stringify([yy, xx]),
+          from: [y, x],
+          to: [yy, xx],
           distance: grid[yy][xx]
         });
       }
     }
   }
 
-  return dijkstra(graph, JSON.stringify(start), JSON.stringify(end));
+  return dijkstra({ graph, start, end });
 };
 
 /**
